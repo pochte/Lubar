@@ -1,7 +1,7 @@
--- XivPanel.lua
+-- LuPanel.lua
 local texts,images=require('texts'),require('images')
-local XivBar={}
-XivBar.__index=XivBar
+local LuPanel={}
+LuPanel.__index=LuPanel
 local BG_SIZES={bg_top={w=377,h=21},bg_mid={w=377,h=12},bg_bottom={w=377,h=21}}
 local BAR_PART_SIZES={bg={w=128,h=64},fill={w=102,h=64},fg={w=128,h=64},glow={w=6,h=64},glow_sides={w=2,h=64}}
 local BAR_PART_FILES={bg='BarBG.png',fill='Bar.png',fg='BarFG.png',glow='BarGlow.png',glow_sides='BarGlowSides.png'}
@@ -9,8 +9,8 @@ local BAR_PART_ORDER={'bg','fill','fg','glow','glow_sides'}
 local function make_image(assets,file,w,h)
 return images.new{pos={x=0,y=0},visible=false,color={alpha=255,red=255,green=255,blue=255},size={width=w,height=h},texture={path=assets..file,fit=true},draggable=false}
 end
-function XivBar.new(config)
-local self=setmetatable({},XivBar)
+function LuPanel.new(config)
+local self=setmetatable({},LuPanel)
     self.assets=config.assets
     self.skin_assets=config.skin_assets or config.assets
     self.settings=config.settings
@@ -58,7 +58,7 @@ local obj=make_image(self.assets,BAR_PART_FILES[part],size.w,size.h)
     end
     return self
 end
-function XivBar:all_objects()
+function LuPanel:all_objects()
 local out={}
     for _,obj in pairs(self.image_objects) do table.insert(out,obj) end
     table.insert(out,self.name_text)
@@ -68,7 +68,7 @@ local out={}
     end
     return out
 end
-function XivBar:apply_scale()
+function LuPanel:apply_scale()
     for key,obj in pairs(self.image_objects) do
 local base=self.image_sizes[key]
 local layout=self.settings.image_layout[key]
@@ -84,16 +84,16 @@ local s=self.settings.scale or 0.85
         self.label_text[stat]:size(math.max(1,math.floor(9*s+0.5)))
     end
 end
-function XivBar:position_images()
+function LuPanel:position_images()
     for key,obj in pairs(self.image_objects) do
 local p=self.settings.image_layout[key]
         if p then obj:pos(self.root_x+p.x,self.root_y+p.y) end
     end
 end
-function XivBar:position_text()
+function LuPanel:position_text()
     if self.position_text_fn then self.position_text_fn(self,self.settings.scale or 0.85) end
 end
-function XivBar:set_visible(v)
+function LuPanel:set_visible(v)
     self.visible=v
     self.image_objects.bg_top:visible(v)
     self.image_objects.bg_mid:visible(v)
@@ -106,18 +106,18 @@ local show=v and self.stat_enabled[stat]
         self.value_text[stat]:visible(show)
     end
 end
-function XivBar:set_active_stats(list)
+function LuPanel:set_active_stats(list)
 local active={}
     for _,stat in ipairs(list) do active[stat]=true end
     for _,stat in ipairs(self.stats) do self.stat_enabled[stat]=active[stat] or false end
 end
-function XivBar:set_name(text)
+function LuPanel:set_name(text)
     self.name_text:text(text or '')
 end
-function XivBar:set_stat_text(stat,text)
+function LuPanel:set_stat_text(stat,text)
     if self.value_text[stat] then self.value_text[stat]:text(text or '') end
 end
-function XivBar:set_stat_percent(stat,percent)
+function LuPanel:set_stat_percent(stat,percent)
 local bar=self.bars[stat]
     if not bar then return end
     percent=math.max(0,math.min(100,percent or 0))
@@ -135,7 +135,7 @@ local color=self.stat_colors[stat]
     end
     bar.fill:size(fill_width,base.h*s)
 end
-function XivBar:mouse_over(x,y)
+function LuPanel:mouse_over(x,y)
 local s=self.settings.scale or 0.8515
 local left=self.root_x
 local top=self.root_y-12*s
@@ -143,7 +143,7 @@ local right=self.root_x+377*s
 local bottom=self.root_y+64*s
     return x>=left and x<=right and y>=top and y<=bottom
 end
-function XivBar:handle_mouse(kind,x,y,delta,on_change)
+function LuPanel:handle_mouse(kind,x,y,delta,on_change)
     if kind==1 and self:mouse_over(x,y) then
         self.dragging=true
         self.drag_offset_x=x-self.root_x
@@ -173,7 +173,7 @@ function XivBar:handle_mouse(kind,x,y,delta,on_change)
     end
     return false
 end
-function XivBar:show_setup()
+function LuPanel:show_setup()
     self:set_active_stats(self.stats)
     self:apply_scale()
     self:position_images()
@@ -186,7 +186,7 @@ local p=self.preview[stat] or {}
     end
     self:set_visible(true)
 end
-function XivBar:reset()
+function LuPanel:reset()
     -- Prefer the currently saved position; use hardcoded defaults only if no saved position exists.
     self.root_x=(self.settings.pos and self.settings.pos.x) or self.defaults.pos.x
     self.root_y=(self.settings.pos and self.settings.pos.y) or self.defaults.pos.y
@@ -199,9 +199,19 @@ function XivBar:reset()
     self:position_images()
     self:position_text()
 end
-function XivBar:destroy()
+function LuPanel:rebind(new_settings)
+    -- Point at a freshly (re)loaded settings table and pick up its saved position.
+    self.settings=new_settings
+    self.root_x=new_settings.pos.x
+    self.root_y=new_settings.pos.y
+    self.dragging=false
+    self:apply_scale()
+    self:position_images()
+    self:position_text()
+end
+function LuPanel:destroy()
     for _,obj in ipairs(self:all_objects()) do
         if obj.destroy then obj:destroy() end
     end
 end
-return XivBar
+return LuPanel
